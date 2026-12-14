@@ -1,0 +1,29 @@
+name: Assemble binary assets
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/assemble-binaries.yml'
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode staged base64 assets
+        run: |
+          set -euo pipefail
+          mkdir -p fonts
+          for f in dog.jpg apple-touch-icon.png favicon-32.png fonts/Fredoka.woff2 fonts/Nunito.woff2; do
+            base64 -d "_b64/$f.b64" > "$f"
+          done
+          cat _b64/ogparts/ogpart.* | base64 -d > og-image.png
+          md5sum dog.jpg og-image.png apple-touch-icon.png favicon-32.png fonts/*
+          rm -rf _b64 _b64test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status
+          git commit -m "Add binary site assets (decoded byte-identical from staged base64)"
+          git push
